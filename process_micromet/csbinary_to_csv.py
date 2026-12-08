@@ -369,7 +369,7 @@ def type_of_file(file_name):
         data-processing type (e.g., sys_log, code, notes, alerts).
     """
     file_name = str(file_name)
-    if 'ts_data_' in file_name or '_Time_Series_' in file_name or 'Time_Series_' in file_name:
+    if 'ts_data_' in file_name or 'Time_Series_' in file_name:
         extension='_eddy.csv'
         split_interval = '30min'
     elif '_Flux_CSIFormat_' in file_name or 'flux' in file_name or 'data_' in file_name or '_Flux_CSFormat_' in file_name or '_Slow_met_' in file_name:
