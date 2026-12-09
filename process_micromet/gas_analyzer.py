@@ -114,12 +114,12 @@ def correct_densities(station, corr_factors, uncorrected_files):
             # Handle the change of column names according to instrument and
             # code version
             H2O = resolve_column(df, ['H2O', 'H2O_li', 'H2O_density'])
-            t_sonic = resolve_column(df, ['Ts','T_SONIC'])
+            t_amb = resolve_column(df, ['amb_tmpr','T_cell','Ts','T_SONIC'])
             # CO2 = resolve_column(df, ['CO2_corr', 'CO2', 'CO2_li', 'CO2_density'])
 
             # Correction of the H2O densities with identified coeficients
             a, b = corr_factors.loc[nearest_date,['a', 'b']]
-            df[H2O] = df[H2O] + (a*df[t_sonic].mean() + b) * linear_func(df[t_sonic].mean())
+            df[H2O] = df[H2O] + (a*df[t_amb].mean() + b) * linear_func(df[t_amb].mean())
 
             # Save
             df.to_csv(eddy_corr_file, header=False,
@@ -249,7 +249,6 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
     # Check that all necessary data are present in DataFrame to perform
     # quality checks and the regression. If not, do not perform the correction.
     required = {
-        'diag_sonic',
         'diag_irga',
         'air_temp_IRGASON',
         'H2O_density_IRGASON'}
@@ -269,7 +268,6 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
         id_invalid = s.index.isin(invalid_periods)
 
         # Keep data that have no diagnostic flags
-        id_diag_sonic = s['diag_sonic'] == 0
         id_diag_irga = s['diag_irga'] == 0
 
         # Keep data of interest (cold temperature, no NaN)
@@ -280,7 +278,7 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
         # Keep data that are not obviously wrong (discard data that are
         # more than 5g/m3 away from their theoretical min/max)
         id_plausible_density = (
-            ((s['H2O_density_IRGASON'] - absolute_humidity(s['air_temp_IRGASON'], 100)) < 2.5)
+            (s['H2O_density_IRGASON'] < 1.25*absolute_humidity(s['air_temp_IRGASON'], 100))
             & (s['H2O_density_IRGASON'] > -2.5 )
             )
 
@@ -288,11 +286,11 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
         rssi_available = any(~np.isnan(s['H2O_sig_strength_IRGASON']))
         if rssi_available:
             id_rssi = s['H2O_sig_strength_IRGASON'] > 0.70
-            id_valid = (~id_invalid & id_diag_sonic & id_diag_irga
+            id_valid = (~id_invalid & id_diag_irga
                         & id_temperature & id_density & id_plausible_density
                         & id_rssi)
         else:
-            id_valid = (~id_invalid & id_diag_sonic & id_diag_irga
+            id_valid = (~id_invalid & id_diag_irga
                         & id_temperature & id_density & id_plausible_density)
 
         # Check if sample is populated enough to perform a regression
