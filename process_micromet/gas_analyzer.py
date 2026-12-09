@@ -113,6 +113,7 @@ def correct_densities(station, corr_factors, uncorrected_files):
 
             # Handle the change of column names according to instrument and
             # code version
+            H2O = resolve_column(df, ['H2O', 'H2O_li', 'H2O_density'])
             t_amb = resolve_column(df, ['amb_tmpr','T_cell','Ts','T_SONIC'])
             # CO2 = resolve_column(df, ['CO2_corr', 'CO2', 'CO2_li', 'CO2_density'])
 
